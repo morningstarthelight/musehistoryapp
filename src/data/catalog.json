@@ -1,0 +1,55 @@
+{
+  "museums": [
+    {
+      "id": "test-museum",
+      "name": { "bg": "Тестов музей", "en": "Test Museum" },
+      "lat": 42.6977,
+      "lng": 23.3219,
+      "radiusM": 200
+    }
+  ],
+  "exhibits": [
+    {
+      "id": "ex-mug",
+      "museumId": "test-museum",
+      "visual": "a drinking mug or cup with a handle",
+      "title": { "bg": "Керамична чаша", "en": "Ceramic Mug" },
+      "story": {
+        "bg": "Това е тестов експонат: керамична чаша с дръжка. Измислената ѝ история разказва, че е изработена на грънчарско колело и е служила за топли напитки.",
+        "en": "This is a test exhibit: a ceramic mug with a handle. Its made-up story says it was shaped on a potter's wheel and used for hot drinks."
+      },
+      "facts": {
+        "bg": "Материал: глина с глазура. Измислена година на изработка: 1921. Измислен майстор: Иван Грънчаров.",
+        "en": "Material: glazed clay. Made-up year: 1921. Made-up maker: Ivan Grancharov."
+      }
+    },
+    {
+      "id": "ex-watch",
+      "museumId": "test-museum",
+      "visual": "a wristwatch, pocket watch or clock with a dial",
+      "title": { "bg": "Часовник", "en": "Timepiece" },
+      "story": {
+        "bg": "Това е тестов експонат: часовник. Според измислената му история е принадлежал на железничар, който го сверявал всяка сутрин.",
+        "en": "This is a test exhibit: a timepiece. Its made-up story says it belonged to a railway worker who set it every morning."
+      },
+      "facts": {
+        "bg": "Измислена година на изработка: 1934. Измислен собственик: гаров началник в Русе. Навивал се на ръка веднъж дневно.",
+        "en": "Made-up year: 1934. Made-up owner: a station master in Ruse. Wound by hand once a day."
+      }
+    },
+    {
+      "id": "ex-book",
+      "museumId": "test-museum",
+      "visual": "a closed or open book",
+      "title": { "bg": "Стара книга", "en": "Old Book" },
+      "story": {
+        "bg": "Това е тестов експонат: книга. Измислената ѝ история е, че е била читанка в селско училище и по страниците ѝ има бележки на ученици.",
+        "en": "This is a test exhibit: a book. Its made-up story says it was a reader in a village school and pupils left notes on its pages."
+      },
+      "facts": {
+        "bg": "Измислена година на издаване: 1908. Измислено място на печат: Пловдив. Брой страници: 120.",
+        "en": "Made-up publication year: 1908. Made-up print location: Plovdiv. Pages: 120."
+      }
+    }
+  ]
+}
