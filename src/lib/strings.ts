@@ -62,6 +62,28 @@ const en = {
   unknownPlace: 'Other',
   loading: 'Loading…',
   noMuseums: 'No museums yet.',
+  museumNotFound: 'Museum not found.',
+  artifacts: 'Artifacts',
+  noArtifacts: 'No artifacts yet',
+  website: 'Website',
+  directions: 'Directions',
+  audioGuide: 'Audio guide',
+  watchVideo: 'Watch video',
+  transcript: 'Audio guide text',
+  hall: 'Hall',
+  // The API sends no labels; these follow docs/api-cities.md.
+  artifactTypes: { object: 'Object', picture: 'Picture' } as Record<string, string>,
+  factLabels: {
+    period: 'Period',
+    material: 'Material',
+    origin: 'Origin',
+    purpose: 'Purpose',
+    author: 'Author',
+    year: 'Year',
+    technique: 'Technique',
+    style: 'Style',
+    location: 'Where it is kept',
+  } as Record<string, string>,
 };
 
 const bg: typeof en = {
@@ -124,6 +146,27 @@ const bg: typeof en = {
   unknownPlace: 'Други',
   loading: 'Зареждане…',
   noMuseums: 'Все още няма музеи.',
+  museumNotFound: 'Музеят не е намерен.',
+  artifacts: 'Експонати',
+  noArtifacts: 'Все още няма експонати',
+  website: 'Уебсайт',
+  directions: 'Маршрут',
+  audioGuide: 'Аудио гид',
+  watchVideo: 'Гледай видео',
+  transcript: 'Текст на аудио гида',
+  hall: 'Зала',
+  artifactTypes: { object: 'Предмет', picture: 'Картина' },
+  factLabels: {
+    period: 'Период',
+    material: 'Материал',
+    origin: 'Произход',
+    purpose: 'Предназначение',
+    author: 'Автор',
+    year: 'Година',
+    technique: 'Техника',
+    style: 'Стил',
+    location: 'Къде се съхранява',
+  },
 };
 
 export const strings: Record<Lang, typeof en> = { bg, en };

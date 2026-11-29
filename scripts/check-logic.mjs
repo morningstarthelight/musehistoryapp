@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import catalog from '../src/data/catalog.json' with { type: 'json' };
 import { ApiError, formErrors, request } from '../src/lib/laravel-api.ts';
-import { distanceM, findMuseum, museumRows, parseQr, pickMatch } from '../src/lib/logic.ts';
+import { distanceM, findMuseum, isWebUrl, museumRows, parseQr, pickMatch, textLanguage, watchUrl } from '../src/lib/logic.ts';
 
 const sofia = { latitude: 42.6977, longitude: 23.3219 };
 assert.equal(distanceM(sofia, sofia), 0);
@@ -41,6 +41,17 @@ assert.deepEqual(
   museumRows(cities, '?').map((row) => row.title ?? row.museum.id),
   ['BG', 'Sofia', 1, 2, 'Varna', '?', '?', 3]
 );
+
+// Only web links from the server are opened, and the voice matches the text's alphabet.
+assert.ok(isWebUrl('https://naim.bg'));
+assert.ok(!isWebUrl('javascript:alert(1)'));
+assert.ok(!isWebUrl(null));
+assert.equal(textLanguage('Златен ритон'), 'bg-BG');
+assert.equal(textLanguage('Golden rhyton'), 'en-US');
+const watch = 'https://www.youtube.com/watch?v=Xl-b4zr8BoY';
+assert.equal(watchUrl('https://www.youtube-nocookie.com/embed/Xl-b4zr8BoY'), watch);
+assert.equal(watchUrl('https://www.youtube.com/embed/Xl-b4zr8BoY?rel=0'), watch);
+assert.equal(watchUrl('https://vimeo.com/1'), 'https://vimeo.com/1');
 
 // The catalog is internally consistent and complete in both languages.
 const museumIds = new Set(catalog.museums.map((m) => m.id));

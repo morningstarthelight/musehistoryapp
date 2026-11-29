@@ -1,58 +1,35 @@
-import { Column, Host, Text } from '@expo/ui';
-import { Image as SymbolImage } from '@expo/ui/swift-ui';
-import { foregroundStyle, frame } from '@expo/ui/swift-ui/modifiers';
+import { Host, Text } from '@expo/ui';
+import {
+  HStack,
+  Button as NativeButton,
+  Text as NativeText,
+  RNHostView,
+  Image as SymbolImage,
+  VStack,
+} from '@expo/ui/swift-ui';
+import {
+  buttonStyle,
+  contentShape,
+  font,
+  frame,
+  padding,
+  shapes,
+} from '@expo/ui/swift-ui/modifiers';
 import { FlashList } from '@shopify/flash-list';
-import { File, Paths } from 'expo-file-system';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
+import { Lines, secondary } from '@/components/native';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { formErrors, request } from '@/lib/laravel-api';
 import { useAppState } from '@/lib/app-state';
+import { readCache, writeCache } from '@/lib/cities';
 import { museumRows, type City, type MuseumRow } from '@/lib/logic';
-
-const secondary = foregroundStyle({ type: 'hierarchical', style: 'secondary' });
-
-// The server forbids HTTP caching, so the last answer is kept here for offline and instant start.
-const cacheFile = () => new File(Paths.cache, 'cities.json');
-
-function readCache(): City[] {
-  try {
-    const file = cacheFile();
-    return file.exists ? JSON.parse(file.textSync()) : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeCache(cities: City[]) {
-  try {
-    const file = cacheFile();
-    if (!file.exists) file.create();
-    file.write(JSON.stringify(cities)).catch(console.warn);
-  } catch (error) {
-    console.warn(error);
-  }
-}
-
-/** Left-aligned native text lines: as wide as the parent allows, as tall as the text. */
-function Lines({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  return (
-    <Host matchContents={{ vertical: true }} style={style}>
-      <Column
-        alignment="start"
-        spacing={Spacing.half}
-        modifiers={[frame({ maxWidth: 10_000, alignment: 'leading' })]}>
-        {children}
-      </Column>
-    </Host>
-  );
-}
 
 function renderRow({ item }: { item: MuseumRow }) {
   if (item.type !== 'museum') {
@@ -70,26 +47,44 @@ function renderRow({ item }: { item: MuseumRow }) {
     );
   }
 
-  const { name, address, logo } = item.museum;
+  const { id, name, address, logo } = item.museum;
   return (
-    <View style={styles.museum}>
-      {logo ? (
-        <Image source={logo} recyclingKey={logo} style={styles.logo} contentFit="contain" />
-      ) : (
-        <Host style={logoSize}>
-          {/* The frame centers the symbol; a Host alone puts it in the top-left corner. */}
-          <SymbolImage systemName="building.columns" size={28} modifiers={[frame(logoSize)]} />
-        </Host>
-      )}
-      <Lines style={styles.fill}>
-        <Text textStyle={{ fontSize: 17 }}>{name}</Text>
-        {address ? (
-          <Text textStyle={{ fontSize: 14 }} modifiers={[secondary]}>
-            {address}
-          </Text>
-        ) : null}
-      </Lines>
-    </View>
+    <Host matchContents={{ vertical: true }}>
+      {/* A plain native button: the whole row dims as soon as it is touched. */}
+      <NativeButton
+        onPress={() => router.push({ pathname: '/museum/[id]', params: { id: String(id) } })}
+        modifiers={[buttonStyle('plain')]}>
+        <HStack
+          spacing={Spacing.three}
+          modifiers={[
+            padding({ horizontal: Spacing.three, vertical: Spacing.two }),
+            contentShape(shapes.rectangle()),
+          ]}>
+          {logo ? (
+            <RNHostView matchContents>
+              <View pointerEvents="none">
+                <Image source={logo} recyclingKey={logo} style={styles.logo} contentFit="contain" />
+              </View>
+            </RNHostView>
+          ) : (
+            <SymbolImage systemName="building.columns" size={28} modifiers={[frame(logoSize)]} />
+          )}
+          {/* The text takes all the remaining width, which pushes the chevron to the edge. */}
+          <VStack
+            alignment="leading"
+            spacing={Spacing.half}
+            modifiers={[frame({ maxWidth: 10_000, alignment: 'leading' })]}>
+            <NativeText modifiers={[font({ textStyle: 'body' })]}>{name}</NativeText>
+            {address ? (
+              <NativeText modifiers={[font({ textStyle: 'subheadline' }), secondary]}>
+                {address}
+              </NativeText>
+            ) : null}
+          </VStack>
+          <SymbolImage systemName="chevron.right" size={13} modifiers={[secondary]} />
+        </HStack>
+      </NativeButton>
+    </Host>
   );
 }
 
@@ -180,13 +175,6 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, padding: Spacing.three },
   country: { paddingHorizontal: Spacing.three, paddingTop: Spacing.four },
   city: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
-  museum: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-  },
   // White behind logos, so dark artwork on a transparent background stays visible in dark mode.
   logo: { ...logoSize, borderRadius: Spacing.two, backgroundColor: '#ffffff' },
   bottom: { padding: Spacing.three },

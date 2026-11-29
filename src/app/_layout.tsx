@@ -23,6 +23,9 @@ function Screens() {
         {/* A fixed layout, not a scroll view, so it must start below the Liquid Glass header. */}
         <Stack.Screen name="scan" options={{ title: t.scan, headerTransparent: false }} />
         <Stack.Screen name="exhibit/[id]" />
+        {/* The name is large in the page itself, where long names can wrap. */}
+        <Stack.Screen name="museum/[id]" options={{ title: '' }} />
+        <Stack.Screen name="artifact/[id]" options={{ title: '' }} />
         <Stack.Screen name="account" options={{ title: t.account }} />
       </Stack.Protected>
       <Stack.Protected guard={ready && !token}>

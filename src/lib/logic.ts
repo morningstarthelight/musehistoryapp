@@ -48,7 +48,30 @@ export function pickMatch(distances: Distance[], maxDistance: number, minMargin:
 }
 
 // GET /api/cities (docs/api-cities.md), only the fields the app reads.
-export type Museum = { id: number; name: string; address: string | null; logo: string | null };
+export type Artifact = {
+  id: number;
+  artifact_type: string;
+  title: string;
+  short_description: string | null;
+  audio_script: string | null;
+  hall: string | null;
+  facts: Record<string, string>;
+  video_url: string | null;
+  photos: string[];
+};
+export type Museum = {
+  id: number;
+  name: string;
+  description: string | null;
+  address: string | null;
+  city: string | null;
+  country: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  website: string | null;
+  logo: string | null;
+  artifacts: Artifact[];
+};
 export type City = { city: string | null; country: string | null; museums: Museum[] };
 
 export type MuseumRow =
@@ -72,3 +95,16 @@ export function museumRows(cities: City[], unknown: string) {
   }
   return rows;
 }
+
+/** Server data is untrusted: only web addresses are handed to the system. */
+export const isWebUrl = (url: string | null) => !!url && /^https?:\/\//i.test(url);
+
+/** The API sends editors' text untranslated, so the voice follows the text, not the app language. */
+export const textLanguage = (text: string) => (/[\u0400-\u04FF]/.test(text) ? 'bg-BG' : 'en-US');
+
+/** YouTube refuses to play an embed page opened on its own (error 153): use the video's own page. */
+export const watchUrl = (url: string) =>
+  url.replace(
+    /^https:\/\/www\.youtube(?:-nocookie)?\.com\/embed\/([\w-]+).*$/,
+    'https://www.youtube.com/watch?v=$1'
+  );
