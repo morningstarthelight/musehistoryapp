@@ -12,7 +12,6 @@
     {
       "id": "ex-mug",
       "museumId": "test-museum",
-      "visual": "a drinking mug or cup with a handle",
       "title": { "bg": "Керамична чаша", "en": "Ceramic Mug" },
       "story": {
         "bg": "Това е тестов експонат: керамична чаша с дръжка. Измислената ѝ история разказва, че е изработена на грънчарско колело и е служила за топли напитки.",
@@ -26,7 +25,6 @@
     {
       "id": "ex-watch",
       "museumId": "test-museum",
-      "visual": "a wristwatch, pocket watch or clock with a dial",
       "title": { "bg": "Часовник", "en": "Timepiece" },
       "story": {
         "bg": "Това е тестов експонат: часовник. Според измислената му история е принадлежал на железничар, който го сверявал всяка сутрин.",
@@ -40,7 +38,6 @@
     {
       "id": "ex-book",
       "museumId": "test-museum",
-      "visual": "a closed or open book",
       "title": { "bg": "Стара книга", "en": "Old Book" },
       "story": {
         "bg": "Това е тестов експонат: книга. Измислената ѝ история е, че е била читанка в селско училище и по страниците ѝ има бележки на ученици.",

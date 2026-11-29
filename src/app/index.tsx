@@ -1,144 +1,193 @@
-import { CameraView } from 'expo-camera';
-import * as Location from 'expo-location';
-import { router, useFocusEffect, useIsFocused } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, StyleSheet, Switch, View } from 'react-native';
+import { Column, Host, Text } from '@expo/ui';
+import { Image as SymbolImage } from '@expo/ui/swift-ui';
+import { foregroundStyle, frame } from '@expo/ui/swift-ui/modifiers';
+import { FlashList } from '@shopify/flash-list';
+import { File, Paths } from 'expo-file-system';
+import { Image } from 'expo-image';
+import { router } from 'expo-router';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
-import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
-import catalog from '@/data/catalog.json';
-import { post } from '@/lib/api';
+import { formErrors, request } from '@/lib/laravel-api';
 import { useAppState } from '@/lib/app-state';
-import { findMuseum, parseQr } from '@/lib/logic';
-import { keepPhoto } from '@/lib/photos';
+import { museumRows, type City, type MuseumRow } from '@/lib/logic';
 
-const exhibitIds = catalog.exhibits.map((exhibit) => exhibit.id);
+const secondary = foregroundStyle({ type: 'hierarchical', style: 'secondary' });
 
-const openExhibit = (id: string) => router.push({ pathname: '/exhibit/[id]', params: { id } });
+// The server forbids HTTP caching, so the last answer is kept here for offline and instant start.
+const cacheFile = () => new File(Paths.cache, 'cities.json');
 
-export default function ScanScreen() {
-  const { t, lang, consent, update, toggleLang, museumId, setMuseumId } = useAppState();
-  const focused = useIsFocused();
-  const camera = useRef<CameraView>(null);
-  const scanned = useRef(false);
-  const [cameraReady, setCameraReady] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
+function readCache(): City[] {
+  try {
+    const file = cacheFile();
+    return file.exists ? JSON.parse(file.textSync()) : [];
+  } catch {
+    return [];
+  }
+}
 
-  useFocusEffect(
-    useCallback(() => {
-      scanned.current = false;
-      setMessage('');
-      return () => setCameraReady(false);
-    }, [])
+function writeCache(cities: City[]) {
+  try {
+    const file = cacheFile();
+    if (!file.exists) file.create();
+    file.write(JSON.stringify(cities)).catch(console.warn);
+  } catch (error) {
+    console.warn(error);
+  }
+}
+
+/** Left-aligned native text lines: as wide as the parent allows, as tall as the text. */
+function Lines({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return (
+    <Host matchContents={{ vertical: true }} style={style}>
+      <Column
+        alignment="start"
+        spacing={Spacing.half}
+        modifiers={[frame({ maxWidth: 10_000, alignment: 'leading' })]}>
+        {children}
+      </Column>
+    </Host>
+  );
+}
+
+function renderRow({ item }: { item: MuseumRow }) {
+  if (item.type !== 'museum') {
+    const isCountry = item.type === 'country';
+    return (
+      <View style={isCountry ? styles.country : styles.city}>
+        <Lines>
+          <Text
+            textStyle={{ fontSize: isCountry ? 22 : 15, fontWeight: isCountry ? 'bold' : '600' }}
+            modifiers={isCountry ? [] : [secondary]}>
+            {item.title}
+          </Text>
+        </Lines>
+      </View>
+    );
+  }
+
+  const { name, address, logo } = item.museum;
+  return (
+    <View style={styles.museum}>
+      {logo ? (
+        <Image source={logo} recyclingKey={logo} style={styles.logo} contentFit="contain" />
+      ) : (
+        <Host style={logoSize}>
+          {/* The frame centers the symbol; a Host alone puts it in the top-left corner. */}
+          <SymbolImage systemName="building.columns" size={28} modifiers={[frame(logoSize)]} />
+        </Host>
+      )}
+      <Lines style={styles.fill}>
+        <Text textStyle={{ fontSize: 17 }}>{name}</Text>
+        {address ? (
+          <Text textStyle={{ fontSize: 14 }} modifiers={[secondary]}>
+            {address}
+          </Text>
+        ) : null}
+      </Lines>
+    </View>
+  );
+}
+
+export default function HomeScreen() {
+  const { t, toggleLang } = useAppState();
+  const [cities, setCities] = useState(readCache);
+  const [error, setError] = useState<unknown>(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const load = useCallback(
+    () =>
+      request<{ data: City[] }>('GET', '/cities')
+        .then(({ data }) => {
+          if (!Array.isArray(data)) throw new Error('Unexpected /cities response');
+          setCities(data);
+          setError(null);
+          writeCache(data);
+        })
+        .catch((failure) => {
+          console.warn(failure);
+          setError(failure);
+        })
+        .finally(() => setLoading(false)),
+    []
   );
 
-  // Coordinates are used on the phone only; the server receives just the museum id.
   useEffect(() => {
-    Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Highest })
-      .then(({ coords }) => {
-        const found = findMuseum(catalog.museums, coords);
-        // Never overwrite a museum the visitor already picked.
-        if (found) setMuseumId((current) => current ?? found.id);
-      })
-      .catch(console.warn);
-  }, [setMuseumId]);
+    load();
+  }, [load]);
 
-  function onScan({ data }: { data: string }) {
-    if (scanned.current || busy) return;
-    const id = parseQr(data, exhibitIds);
-    if (!id) return setMessage(t.unknownQr);
-    scanned.current = true;
-    openExhibit(id);
+  function refresh() {
+    setRefreshing(true);
+    load().finally(() => setRefreshing(false));
   }
 
-  async function takePhoto() {
-    if (!camera.current || busy || !museumId) return;
-    setBusy(true);
-    setMessage('');
-    try {
-      const photo = await camera.current.takePictureAsync({ quality: 0.6, base64: true });
-      await keepPhoto(photo.uri);
-      const { exhibitId } = await post<{ exhibitId: string | null }>('/api/recognize', {
-        museumId,
-        image: photo.base64,
-        store: consent === true,
-      });
-      const exhibit = catalog.exhibits.find((item) => item.id === exhibitId);
-      if (!exhibit) return setMessage(t.notRecognized);
-      Alert.alert(t.isThis, exhibit.title[lang], [
-        { text: t.no, style: 'cancel' },
-        { text: t.yes, onPress: () => openExhibit(exhibit.id) },
-      ]);
-    } catch (error) {
-      console.warn(error);
-      setMessage(t.serverError);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const museum = catalog.museums.find((item) => item.id === museumId);
+  const rows = museumRows(cities, t.unknownPlace);
+  // An error is shown above the cached list, which stays usable.
+  let status = null;
+  if (error) status = formErrors(error, t)['']?.[0];
+  else if (!rows.length) status = loading ? t.loading : t.noMuseums;
 
   return (
     <ThemedView style={styles.fill}>
-      <SafeAreaView style={styles.content}>
-        <View style={styles.row}>
-          <ThemedText type="smallBold" style={styles.fill}>
-            {museum ? museum.name[lang] : t.chooseMuseum}
-          </ThemedText>
-          <Button title={t.otherLanguage} onPress={toggleLang} />
+      <SafeAreaView style={styles.fill}>
+        <View style={styles.top}>
+          <Lines style={styles.fill}>
+            <Text textStyle={{ fontSize: 28, fontWeight: 'bold' }}>{t.museums}</Text>
+          </Lines>
+          <Button compact variant="text" title={t.otherLanguage} onPress={toggleLang} />
+          <Button
+            compact
+            variant="outlined"
+            title={t.account}
+            onPress={() => router.push('/account')}
+          />
         </View>
 
-        {!museum &&
-          catalog.museums.map((item) => (
-            <Button key={item.id} title={item.name[lang]} onPress={() => setMuseumId(item.id)} />
-          ))}
+        {status ? (
+          <View style={styles.city}>
+            <Lines>
+              <Text textStyle={{ fontSize: 15 }}>{status}</Text>
+            </Lines>
+          </View>
+        ) : null}
 
-        <View style={styles.preview}>
-          {/* Only one camera preview may be active, so unmount it when not on screen. */}
-          {focused && (
-            <CameraView
-              ref={camera}
-              style={styles.fill}
-              pictureSize="1280x720"
-              barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-              onBarcodeScanned={onScan}
-              onCameraReady={() => setCameraReady(true)}
-            />
-          )}
-        </View>
-
-        <ThemedText type="small" accessibilityLiveRegion="polite">
-          {busy ? t.recognizing : message || t.scanHint}
-        </ThemedText>
-        <Button
-          title={t.takePhoto}
-          onPress={takePhoto}
-          disabled={!cameraReady || busy || !museum}
+        <FlashList
+          data={rows}
+          renderItem={renderRow}
+          keyExtractor={(row) => row.key}
+          getItemType={(row) => row.type}
+          refreshing={refreshing}
+          onRefresh={refresh}
         />
 
-        <View style={styles.row}>
-          <ThemedText type="small" style={styles.fill}>
-            {t.savePhotos}
-          </ThemedText>
-          <Switch
-            accessibilityLabel={t.savePhotos}
-            value={consent === true}
-            onValueChange={(value) => update({ consent: value })}
-          />
+        <View style={styles.bottom}>
+          <Button title={t.scan} onPress={() => router.push('/scan')} />
         </View>
       </SafeAreaView>
     </ThemedView>
   );
 }
 
+const logoSize = { width: 56, height: 56 };
+
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  content: { flex: 1, padding: Spacing.three, gap: Spacing.three },
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  preview: { flex: 1, borderRadius: Spacing.three, overflow: 'hidden' },
+  top: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, padding: Spacing.three },
+  country: { paddingHorizontal: Spacing.three, paddingTop: Spacing.four },
+  city: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
+  museum: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+  },
+  // White behind logos, so dark artwork on a transparent background stays visible in dark mode.
+  logo: { ...logoSize, borderRadius: Spacing.two, backgroundColor: '#ffffff' },
+  bottom: { padding: Spacing.three },
 });

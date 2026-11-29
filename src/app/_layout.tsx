@@ -8,7 +8,7 @@ import { AppStateProvider, useAppState } from '@/lib/app-state';
 SplashScreen.preventAutoHideAsync();
 
 function Screens() {
-  const { loading, ready } = useAppState();
+  const { loading, ready, token, t } = useAppState();
 
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync();
@@ -18,9 +18,17 @@ function Screens() {
 
   return (
     <Stack>
-      <Stack.Protected guard={ready}>
+      <Stack.Protected guard={ready && !!token}>
         <Stack.Screen name="index" options={{ headerShown: false, title: 'MuseHistory' }} />
+        {/* A fixed layout, not a scroll view, so it must start below the Liquid Glass header. */}
+        <Stack.Screen name="scan" options={{ title: t.scan, headerTransparent: false }} />
         <Stack.Screen name="exhibit/[id]" />
+        <Stack.Screen name="account" options={{ title: t.account }} />
+      </Stack.Protected>
+      <Stack.Protected guard={ready && !token}>
+        <Stack.Screen name="login" options={{ title: t.login }} />
+        <Stack.Screen name="register" options={{ title: t.register }} />
+        <Stack.Screen name="forgot-password" options={{ title: t.forgotTitle }} />
       </Stack.Protected>
       <Stack.Protected guard={!ready}>
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />

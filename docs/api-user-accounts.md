@@ -20,6 +20,8 @@ The app signs in with a bearer token. All endpoints below are under `/api` and t
 
 **Base URL:** to be confirmed. Local development uses `http://localhost:8000`.
 
+**Test account (local development only):** email `test@test.com`, password `test123456`.
+
 **Headers:** send `Accept: application/json` on every request and `Content-Type: application/json` with a body. Signed-in requests add `Authorization: Bearer <token>`.
 
 **Token:** store it in Keychain or Keystore. It does not expire and there is no refresh endpoint. On a 401, discard it and show the login screen.

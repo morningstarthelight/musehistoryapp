@@ -1,5 +1,8 @@
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
+**Important: We use Expo UI for everything.** Build UI with `@expo/ui` (`Button`, `Switch`, `TextInput`, `Text`, …), not React Native's built-in controls or hand-made `Pressable` ones. Fall back only when `@expo/ui` lacks the component. Docs: https://docs.expo.dev/versions/v58.0.0/sdk/ui/
+Do not run test after every function, lets user ask for lint and test!
+
 ## Expo has changed — do not trust your training data
 
 Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:

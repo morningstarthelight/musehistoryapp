@@ -30,18 +30,6 @@ export function parseQr(data: string, ids: string[]): string | null {
   return ids.includes(id) ? id : null;
 }
 
-/** The one known id the model named, or null if it named none or several. */
-export function parseExhibitId(reply: string, ids: string[]): string | null {
-  const words = new Set(
-    reply
-      .replace(/<think>[\s\S]*?<\/think>/g, '')
-      .toLowerCase()
-      .split(/[^a-z0-9-]+/)
-  );
-  const found = ids.filter((id) => words.has(id));
-  return found.length === 1 ? found[0] : null;
-}
-
 export type Distance = { id: string; distance: number };
 
 /**
@@ -57,4 +45,30 @@ export function pickMatch(distances: Distance[], maxDistance: number, minMargin:
   if (!first || first[1] > maxDistance) return null;
   if (second && second[1] - first[1] < minMargin) return null;
   return first[0];
+}
+
+// GET /api/cities (docs/api-cities.md), only the fields the app reads.
+export type Museum = { id: number; name: string; address: string | null; logo: string | null };
+export type City = { city: string | null; country: string | null; museums: Museum[] };
+
+export type MuseumRow =
+  | { type: 'country' | 'city'; key: string; title: string }
+  | { type: 'museum'; key: string; museum: Museum };
+
+/** One flat list with headers. Relies on the server's order: country, then city. */
+export function museumRows(cities: City[], unknown: string) {
+  const rows: MuseumRow[] = [];
+  let country: string | null | undefined;
+  for (const entry of cities) {
+    if (entry.country !== country) {
+      country = entry.country;
+      rows.push({ type: 'country', key: `country:${country}`, title: country ?? unknown });
+    }
+    const key = `city:${entry.country}/${entry.city}`;
+    rows.push({ type: 'city', key, title: entry.city ?? unknown });
+    for (const museum of entry.museums) {
+      rows.push({ type: 'museum', key: `museum:${museum.id}`, museum });
+    }
+  }
+  return rows;
 }

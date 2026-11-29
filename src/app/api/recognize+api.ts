@@ -1,7 +1,6 @@
 import catalog from '@/data/catalog.json';
-import { parseExhibitId, pickMatch } from '@/lib/logic';
+import { pickMatch } from '@/lib/logic';
 import { referenceDistances } from '@/server/match';
-import { chat } from '@/server/omlx';
 import { decodeJpeg, savePhoto } from '@/server/photos';
 import { readJson } from '@/server/request';
 
@@ -28,44 +27,16 @@ export async function POST(request: Request) {
   }
 }
 
-/** Reference photos first; the vision model only for exhibits that have none. */
+/** Compares with references/<exhibit id>/. An exhibit without photos there is never matched. */
 async function recognize(jpeg: Buffer, candidates: typeof catalog.exhibits) {
   const distances = await referenceDistances(
     jpeg,
     candidates.map((exhibit) => exhibit.id)
   );
-  if (distances.length) {
-    console.log(
-      'match distances:',
-      distances.map((item) => `${item.id}=${item.distance.toFixed(3)}`).join(' ')
-    );
-  }
-  const matched = pickMatch(distances, MAX_DISTANCE, MIN_MARGIN);
-  if (matched) return matched;
-
-  const unphotographed = candidates.filter(
-    (exhibit) => !distances.some((item) => item.id === exhibit.id)
+  console.log(
+    'match distances:',
+    distances.map((item) => `${item.id}=${item.distance.toFixed(3)}`).join(' ') ||
+      'none, no reference photos in references/'
   );
-  if (!unphotographed.length) return null;
-
-  const list = unphotographed.map((exhibit) => `${exhibit.id}: ${exhibit.visual}`).join('\n');
-  const reply = await chat([
-    {
-      role: 'user',
-      content: [
-        {
-          type: 'image_url',
-          image_url: { url: `data:image/jpeg;base64,${jpeg.toString('base64')}` },
-        },
-        {
-          type: 'text',
-          text: `Which of these museum exhibits is the main object in the photo?\n${list}\nReply with only the id. If none of them is clearly shown, reply NONE.`,
-        },
-      ],
-    },
-  ]);
-  return parseExhibitId(
-    reply,
-    unphotographed.map((exhibit) => exhibit.id)
-  );
+  return pickMatch(distances, MAX_DISTANCE, MIN_MARGIN);
 }

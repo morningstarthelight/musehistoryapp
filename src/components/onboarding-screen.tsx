@@ -1,6 +1,7 @@
 import { Button, Column, Host, Icon, Row, ScrollView, Spacer, Text, type IconProps } from '@expo/ui';
-import { controlSize, frame } from '@expo/ui/swift-ui/modifiers';
+import { frame } from '@expo/ui/swift-ui/modifiers';
 
+import { WideButton } from '@/components/button';
 import { useAppState } from '@/lib/app-state';
 
 type Props = {
@@ -45,12 +46,7 @@ export function OnboardingScreen({ icon, title, text, note, action, onAction, ch
             ) : null}
           </Column>
         </ScrollView>
-        <Button onPress={onAction} modifiers={[controlSize('large')]}>
-          {/* A SwiftUI button is as wide as its label, so the label is what stretches. */}
-          <Text modifiers={[frame({ maxWidth: 10_000 })]} textStyle={{ fontWeight: '600' }}>
-            {action}
-          </Text>
-        </Button>
+        <WideButton title={action} onPress={onAction} />
       </Column>
     </Host>
   );

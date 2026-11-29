@@ -1,36 +1,30 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { Button as NativeButton, Host, Text, type ButtonProps } from '@expo/ui';
+import { controlSize, frame } from '@expo/ui/swift-ui/modifiers';
 
-import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+type Props = Pick<ButtonProps, 'onPress' | 'disabled' | 'variant' | 'modifiers'> & {
+  title: string;
+};
 
-type Props = { title: string; onPress: () => void; disabled?: boolean };
-
-export function Button({ title, onPress, disabled }: Props) {
-  const theme = useTheme();
-
+/** A full-width native button, for use inside a `Host`. */
+export function WideButton({ title, modifiers = [], ...props }: Props) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        { backgroundColor: theme.backgroundElement, opacity: disabled ? 0.4 : pressed ? 0.7 : 1 },
-      ]}>
-      <ThemedText type="smallBold">{title}</ThemedText>
-    </Pressable>
+    <NativeButton {...props} modifiers={[controlSize('large'), ...modifiers]}>
+      {/* A SwiftUI button is as wide as its label, so the label is what stretches. */}
+      <Text modifiers={[frame({ maxWidth: 10_000 })]} textStyle={{ fontWeight: '600' }}>
+        {title}
+      </Text>
+    </NativeButton>
   );
 }
 
-const styles = StyleSheet.create({
-  button: {
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-    borderRadius: Spacing.three,
-  },
-});
+/**
+ * For React Native screens: brings its own `Host`.
+ * Full width, or only as wide as its title when `compact`.
+ */
+export function Button({ compact, ...props }: Props & { compact?: boolean }) {
+  return (
+    <Host matchContents={compact ? true : { vertical: true }}>
+      {compact ? <NativeButton {...props} label={props.title} /> : <WideButton {...props} />}
+    </Host>
+  );
+}
