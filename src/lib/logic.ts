@@ -41,3 +41,20 @@ export function parseExhibitId(reply: string, ids: string[]): string | null {
   const found = ids.filter((id) => words.has(id));
   return found.length === 1 ? found[0] : null;
 }
+
+export type Distance = { id: string; distance: number };
+
+/**
+ * The exhibit whose closest reference photo is near enough and clearly closer than any other
+ * exhibit's. Null rather than a guess.
+ */
+export function pickMatch(distances: Distance[], maxDistance: number, minMargin: number) {
+  const best = new Map<string, number>();
+  for (const { id, distance } of distances) {
+    best.set(id, Math.min(distance, best.get(id) ?? Infinity));
+  }
+  const [first, second] = [...best].sort((a, b) => a[1] - b[1]);
+  if (!first || first[1] > maxDistance) return null;
+  if (second && second[1] - first[1] < minMargin) return null;
+  return first[0];
+}

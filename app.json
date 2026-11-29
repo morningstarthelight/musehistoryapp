@@ -3,7 +3,9 @@
     "name": "musehistoryapp",
     "slug": "musehistoryapp",
     "version": "1.0.0",
-    "platforms": ["ios"],
+    "platforms": [
+      "ios"
+    ],
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "musehistoryapp",
@@ -41,7 +43,8 @@
           "locationFullAccuracyPermission": false,
           "motionUsagePermission": false
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,

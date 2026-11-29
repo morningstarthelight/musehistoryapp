@@ -64,7 +64,8 @@ function useAppStateValue() {
     requestLocation,
     preciseLocation,
     loading: !camera || !location,
-    ready: !!camera?.granted && preciseLocation && settings.consent !== null,
+    // Every access is mandatory; withdrawing one sends the visitor back to onboarding.
+    ready: !!camera?.granted && preciseLocation && settings.consent === true,
   };
 }
 

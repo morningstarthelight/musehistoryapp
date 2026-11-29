@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 
 import catalog from '../src/data/catalog.json' with { type: 'json' };
-import { distanceM, findMuseum, parseExhibitId, parseQr } from '../src/lib/logic.ts';
+import { distanceM, findMuseum, parseExhibitId, parseQr, pickMatch } from '../src/lib/logic.ts';
 
 const sofia = { latitude: 42.6977, longitude: 23.3219 };
 assert.equal(distanceM(sofia, sofia), 0);
@@ -26,6 +26,15 @@ assert.equal(parseExhibitId('The answer is "ex-mug".', ids), 'ex-mug');
 assert.equal(parseExhibitId('<think>maybe ex-watch</think>NONE', ids), null);
 assert.equal(parseExhibitId('ex-mug or ex-watch', ids), null);
 assert.equal(parseExhibitId('', ids), null);
+
+const near = (id, distance) => ({ id, distance });
+// Closest reference photo wins, using each exhibit's best photo.
+assert.equal(pickMatch([near('ex-mug', 0.9), near('ex-mug', 0.4), near('ex-watch', 0.6)], 0.75, 0.05), 'ex-mug');
+// Too far from everything.
+assert.equal(pickMatch([near('ex-mug', 0.8)], 0.75, 0.05), null);
+// Two exhibits almost equally close: do not guess.
+assert.equal(pickMatch([near('ex-mug', 0.4), near('ex-watch', 0.42)], 0.75, 0.05), null);
+assert.equal(pickMatch([], 0.75, 0.05), null);
 
 // The catalog is internally consistent and complete in both languages.
 const museumIds = new Set(catalog.museums.map((m) => m.id));

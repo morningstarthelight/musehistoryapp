@@ -23,7 +23,7 @@ function Screens() {
         <Stack.Screen name="exhibit/[id]" />
       </Stack.Protected>
       <Stack.Protected guard={!ready}>
-        <Stack.Screen name="permissions" options={{ headerShown: false }} />
+        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
       </Stack.Protected>
     </Stack>
   );
