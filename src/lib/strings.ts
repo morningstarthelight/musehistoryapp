@@ -68,7 +68,6 @@ const en = {
   website: 'Website',
   directions: 'Directions',
   audioGuide: 'Audio guide',
-  watchVideo: 'Watch video',
   transcript: 'Audio guide text',
   hall: 'Hall',
   // The API sends no labels; these follow docs/api-cities.md.
@@ -152,7 +151,6 @@ const bg: typeof en = {
   website: 'Уебсайт',
   directions: 'Маршрут',
   audioGuide: 'Аудио гид',
-  watchVideo: 'Гледай видео',
   transcript: 'Текст на аудио гида',
   hall: 'Зала',
   artifactTypes: { object: 'Предмет', picture: 'Картина' },

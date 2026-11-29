@@ -4,9 +4,9 @@ import { font } from '@expo/ui/swift-ui/modifiers';
 import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 import * as Speech from 'expo-speech';
-import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import YoutubePlayer from 'react-native-youtube-iframe';
 
 import { ActionButton, Card, Lines, secondary } from '@/components/native';
 import { ThemedView } from '@/components/themed-view';
@@ -14,7 +14,18 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAppState } from '@/lib/app-state';
 import { cachedMuseums } from '@/lib/cities';
-import { isWebUrl, textLanguage, watchUrl } from '@/lib/logic';
+import { pickVoice, textLanguage } from '@/lib/logic';
+
+// react-native-youtube-iframe 2.4.1 sends {"eventName":"pauseVideo"}, but the player page its author
+// hosts only understands the bare word, so `play={false}` never reaches the video. This adds that.
+const playerWebView = {
+  injectedJavaScript: `
+    window.addEventListener('message', function (event) {
+      if (String(event.data).indexOf('"pauseVideo"') !== -1 && window.player) player.pauseVideo();
+    });
+    true;
+  `,
+};
 
 export default function ArtifactScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -27,6 +38,13 @@ export default function ArtifactScreen() {
       .find((item) => String(item.id) === id)
   );
   const [speaking, setSpeaking] = useState(false);
+  const [videoPlaying, setVideoPlaying] = useState(false);
+  const [voices, setVoices] = useState<Speech.Voice[]>([]);
+
+  // Loaded up front, so a tap speaks at once.
+  useEffect(() => {
+    Speech.getAvailableVoicesAsync().then(setVoices).catch(console.warn);
+  }, []);
 
   // Narration never outlives the screen.
   useEffect(
@@ -44,14 +62,14 @@ export default function ArtifactScreen() {
     );
   }
 
-  const { title, artifact_type, short_description, audio_script, hall, video_url } = artifact;
+  const { title, artifact_type, short_description, audio_script, hall, video_id: videoId } = artifact;
   const photos = artifact.photos ?? [];
   const facts = Object.entries(artifact.facts ?? {}).map(([key, value]) => [
     t.factLabels[key] ?? key,
     value,
   ]);
   if (hall) facts.push([t.hall, hall]);
-  const hasVideo = isWebUrl(video_url);
+  const videoWidth = width - Spacing.three * 2;
   // With several photos the next one peeks in from the side, which says "swipe" without a control.
   const photoWidth = width - Spacing.three * (photos.length > 1 ? 4 : 2);
 
@@ -61,9 +79,13 @@ export default function ArtifactScreen() {
       return;
     }
     const stopped = () => setSpeaking(false);
+    // One voice at a time: the guide pauses the video, and the video stops the guide.
+    setVideoPlaying(false);
     setSpeaking(true);
+    const language = textLanguage(text);
     Speech.speak(text, {
-      language: textLanguage(text),
+      language,
+      voice: pickVoice(voices, language),
       onDone: stopped,
       onStopped: stopped,
       onError: stopped,
@@ -107,35 +129,44 @@ export default function ArtifactScreen() {
           </Lines>
         </View>
 
-        {audio_script || hasVideo ? (
+        {audio_script ? (
           <View style={styles.padded}>
             <Host matchContents={{ vertical: true }} ignoreSafeArea="all">
               <VStack spacing={Spacing.two}>
-                {audio_script ? (
-                  <ActionButton
-                    prominent
-                    title={speaking ? t.stop : t.audioGuide}
-                    icon={speaking ? 'stop.fill' : 'play.fill'}
-                    onPress={() => toggleAudio(audio_script)}
-                  />
-                ) : null}
-                {hasVideo ? (
-                  <ActionButton
-                    title={t.watchVideo}
-                    icon="play.rectangle"
-                    onPress={() => {
-                      Speech.stop();
-                      WebBrowser.openBrowserAsync(watchUrl(video_url!)).catch(console.warn);
-                    }}
-                  />
-                ) : null}
-                {audio_script ? (
-                  <Text modifiers={[font({ textStyle: 'footnote' }), secondary]}>
-                    {t.silentHint}
-                  </Text>
-                ) : null}
+                <ActionButton
+                  prominent
+                  title={speaking ? t.stop : t.audioGuide}
+                  icon={speaking ? 'stop.fill' : 'play.fill'}
+                  onPress={() => toggleAudio(audio_script)}
+                />
+                <Text modifiers={[font({ textStyle: 'footnote' }), secondary]}>
+                  {t.silentHint}
+                </Text>
               </VStack>
             </Host>
+          </View>
+        ) : null}
+
+        {videoId ? (
+          <View style={styles.padded}>
+            <View style={styles.video}>
+              <YoutubePlayer
+                videoId={videoId}
+                width={videoWidth}
+                height={Math.round((videoWidth * 9) / 16)}
+                play={videoPlaying}
+                initialPlayerParams={{ rel: false }}
+                webViewProps={playerWebView}
+                onChangeState={(state: string) => {
+                  if (state === 'playing') {
+                    Speech.stop();
+                    setVideoPlaying(true);
+                  } else if (state === 'paused' || state === 'ended') {
+                    setVideoPlaying(false);
+                  }
+                }}
+              />
+            </View>
           </View>
         ) : null}
 
@@ -181,4 +212,5 @@ const styles = StyleSheet.create({
   padded: { paddingHorizontal: Spacing.three },
   photos: { paddingHorizontal: Spacing.three, gap: Spacing.two },
   photo: { borderRadius: 20, borderCurve: 'continuous' },
+  video: { borderRadius: 20, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: '#000000' },
 });

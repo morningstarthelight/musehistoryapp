@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import catalog from '../src/data/catalog.json' with { type: 'json' };
 import { ApiError, formErrors, request } from '../src/lib/laravel-api.ts';
-import { distanceM, findMuseum, isWebUrl, museumRows, parseQr, pickMatch, textLanguage, watchUrl } from '../src/lib/logic.ts';
+import { distanceM, findMuseum, isWebUrl, museumRows, parseQr, pickMatch, pickVoice, textLanguage } from '../src/lib/logic.ts';
 
 const sofia = { latitude: 42.6977, longitude: 23.3219 };
 assert.equal(distanceM(sofia, sofia), 0);
@@ -48,10 +48,13 @@ assert.ok(!isWebUrl('javascript:alert(1)'));
 assert.ok(!isWebUrl(null));
 assert.equal(textLanguage('Златен ритон'), 'bg-BG');
 assert.equal(textLanguage('Golden rhyton'), 'en-US');
-const watch = 'https://www.youtube.com/watch?v=Xl-b4zr8BoY';
-assert.equal(watchUrl('https://www.youtube-nocookie.com/embed/Xl-b4zr8BoY'), watch);
-assert.equal(watchUrl('https://www.youtube.com/embed/Xl-b4zr8BoY?rel=0'), watch);
-assert.equal(watchUrl('https://vimeo.com/1'), 'https://vimeo.com/1');
+
+// The guide uses an Enhanced voice of the text's language when one is installed.
+const voice = (identifier, language, quality = 'Default') => ({ identifier, language, quality });
+const installed = [voice('en', 'en-US', 'Enhanced'), voice('daria', 'bg-BG'), voice('daria+', 'bg-BG', 'Enhanced')];
+assert.equal(pickVoice(installed, 'bg-BG'), 'daria+');
+assert.equal(pickVoice(installed.slice(0, 2), 'bg-BG'), 'daria');
+assert.equal(pickVoice(installed.slice(0, 1), 'bg-BG'), undefined);
 
 // The catalog is internally consistent and complete in both languages.
 const museumIds = new Set(catalog.museums.map((m) => m.id));

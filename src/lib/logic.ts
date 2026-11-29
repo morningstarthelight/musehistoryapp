@@ -56,7 +56,7 @@ export type Artifact = {
   audio_script: string | null;
   hall: string | null;
   facts: Record<string, string>;
-  video_url: string | null;
+  video_id: string | null;
   photos: string[];
 };
 export type Museum = {
@@ -102,9 +102,11 @@ export const isWebUrl = (url: string | null) => !!url && /^https?:\/\//i.test(ur
 /** The API sends editors' text untranslated, so the voice follows the text, not the app language. */
 export const textLanguage = (text: string) => (/[\u0400-\u04FF]/.test(text) ? 'bg-BG' : 'en-US');
 
-/** YouTube refuses to play an embed page opened on its own (error 153): use the video's own page. */
-export const watchUrl = (url: string) =>
-  url.replace(
-    /^https:\/\/www\.youtube(?:-nocookie)?\.com\/embed\/([\w-]+).*$/,
-    'https://www.youtube.com/watch?v=$1'
-  );
+type Voice = { identifier: string; language: string; quality: string };
+
+/** The installed voice for a tag such as 'bg-BG', preferring a downloaded Enhanced one. */
+export function pickVoice(voices: Voice[], language: string) {
+  const prefix = language.split('-')[0];
+  const matching = voices.filter((voice) => voice.language.startsWith(prefix));
+  return (matching.find((voice) => voice.quality === 'Enhanced') ?? matching[0])?.identifier;
+}
